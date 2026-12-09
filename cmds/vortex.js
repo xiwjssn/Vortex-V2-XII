@@ -11,7 +11,7 @@ function normalize(value) {
 module.exports = {
   name: 'vortex',
   aliases: ['فورتيكس'],
-  description: 'تكرار رسالة واحدة بفاصل زمني وإيقافها عند غياب تفاعل الأعضاء',
+  description: 'إرسال رسالة مجدولة بحد أقصى 10 مرات مع إيقاف الحماية عند القيود والأخطاء',
   adminOnly: true,
 
   async execute(api, event) {
@@ -46,7 +46,8 @@ module.exports = {
         prefix + 'vortex اهلا بالجميع 20ث\n' +
         prefix + 'vortex صباح الخير 1د\n\n' +
         'للإيقاف: ' + prefix + 'vortex off\n' +
-        'أقل فاصل 15 ثانية وأقصاه 24 ساعة.',
+        'أقل فاصل 15 ثانية وأقصاه 24 ساعة.\n' +
+        'كل تشغيل محدود بـ10 رسائل ويتوقف تلقائياً عند قيود الإرسال أو الأخطاء.',
         threadID,
         event.messageID
       );
@@ -89,7 +90,8 @@ module.exports = {
       '💬 الرسالة: ' + messageText + '\n' +
       '⏱️ الفاصل: ' + (isMinutes ? amount + ' دقيقة' : amount + ' ثانية') + '\n' +
       '🛑 للإيقاف: vortex off\n' +
-      'يتوقف تلقائياً بعد 16 دقيقة دون رسالة من عضو آخر.',
+      '🔒 الحد الأقصى 10 رسائل في التشغيل الواحد.\n' +
+      'يتوقف عند غياب تفاعل الأعضاء أو عند تفعيل حماية الإرسال.',
       threadID,
       event.messageID
     );
