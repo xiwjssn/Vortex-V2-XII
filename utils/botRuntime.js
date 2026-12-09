@@ -53,6 +53,7 @@ function createBotRuntime({ config, logger }) {
     logger, minIntervalMs: 6000, globalIntervalMs: 4000, duplicateWindowMs: 60000, maxPerMinute: 5, circuitPauseMs: 60 * 60 * 1000, maxConsecutiveFailures: 2,
     onSafetyStop: ({ type, reason }) => {
       logger.warn('OUTBOUND_AUTOMATION_STOPPED', { type, reason });
+      stopAllRepeatingMessages('outbound-protection');
       if (type === 'session' && runtime) {
         runtime.disconnected('checkpoint/login required after outbound send error').catch(() => {});
       }
@@ -69,6 +70,12 @@ function createBotRuntime({ config, logger }) {
     repeatingJobs.delete(key);
     return { stopped: true };
   }
+  function stopAllRepeatingMessages(reason = 'manual') {
+    const keys = [...repeatingJobs.keys()];
+    for (const key of keys) stopRepeatingMessage(key);
+    if (keys.length) logger.warn('VORTEX_REPEAT_JOBS_STOPPED', { count: keys.length, reason });
+    return keys.length;
+  }
   function startRepeatingMessage({ threadID, senderID, messages, intervalMs, inactivityMs }) {
     const key = String(threadID || '');
     if (!key || status !== 'connected' || !api) return { started: false, reason: 'offline' };
@@ -84,6 +91,8 @@ function createBotRuntime({ config, logger }) {
       inactivityMs: Number.isSafeInteger(inactivityMs) && inactivityMs >= 60000 ? inactivityMs : 16 * 60 * 1000,
       lastOtherActivityAt: Date.now(),
       index: 0,
+      sentCount: 0,
+      maxSends: 10,
       sending: false,
       timer: null
     };
@@ -100,7 +109,17 @@ function createBotRuntime({ config, logger }) {
       }
       job.sending = true;
       try {
-        await humanWriter.wrap(api).sendMessage(job.messages[job.index++ % job.messages.length], key);
+        const result = await humanWriter.wrap(api).sendMessage(job.messages[job.index++ % job.messages.length], key);
+        if (result?.suppressed) {
+          stopRepeatingMessage(key);
+          logger.warn('VORTEX_REPEAT_STOPPED_BY_PROTECTION', { threadID: key, reason: result.reason || 'outbound-protection' });
+          return;
+        }
+        job.sentCount += 1;
+        if (job.sentCount >= job.maxSends) {
+          stopRepeatingMessage(key);
+          logger.info('VORTEX_REPEAT_MAX_SENDS_REACHED', { threadID: key, sentCount: job.sentCount });
+        }
       } catch (error) {
         logger.warn('VORTEX_REPEAT_SEND_FAILED', { threadID: key, error: String(error?.message || error).slice(0, 160) });
         stopRepeatingMessage(key);
@@ -304,6 +323,7 @@ function createBotRuntime({ config, logger }) {
       }
     },
     async disconnected(reason) {
+      stopAllRepeatingMessages('connection-lost');
       if (!api && (status === 'offline' || requiresSessionUpdate)) return;
       lastDisconnect = new Date().toISOString();
       mqttStatus = 'offline';
@@ -395,6 +415,7 @@ function createBotRuntime({ config, logger }) {
       }
     },
     async disconnect() {
+      stopAllRepeatingMessages('manual-disconnect');
       manualDisconnect = true;
       reconnectManager?.stop();
       if (api && typeof api.logout === 'function') {
@@ -440,7 +461,7 @@ function createBotRuntime({ config, logger }) {
       return appStateRefreshManager.refresh({ manual: true });
     },
     async stop() {
-      for (const threadID of repeatingJobs.keys()) stopRepeatingMessage(threadID);
+      stopAllRepeatingMessages('runtime-stop');
       appStateRefreshManager?.stop();
       await runtime.disconnect();
     },
