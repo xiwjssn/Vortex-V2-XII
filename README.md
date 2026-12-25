@@ -61,6 +61,8 @@ Commands live in `cmds/` and export `name`, `aliases`, `description`, `execute(a
 ```
 
 Set `DASHBOARD_PASSWORD` (panel variable or `.env`) whenever you want to pin your own password.
+
+**Automatic install repair.** `.wispbyte/deploy.sh` runs before Wispbyte's install step and removes a `node_modules` tree left inconsistent by an interrupted install (the panel runs `npm install` from both its deploy step and its start command, which can collide with `ENOTEMPTY: directory not empty, rename '.../@noble/curves'`). It only wipes the tree when it detects a real problem: leftover npm rename temp directories, a missing `node_modules/.package-lock.json`, or a missing `sqlite3` native binding.
 6. Back up the `data/` directory regularly. It contains the saved AppState, dashboard session secret, and settings. Never commit it or paste AppState into public logs/issues.
 
 The app already binds its dashboard to `0.0.0.0` and reads `SERVER_PORT` first, then `PORT`. Wispbyte's free tier currently lists 512 MB RAM and 1 GB disk; monitor resource usage if FCA-NX's native dependencies push the server close to its limits. Free servers also require a client-panel login at least once every 14 days to avoid being stopped.
