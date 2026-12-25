@@ -19,7 +19,7 @@ A Node.js Messenger bot with a protected Express dashboard, command modules, App
 ## Optional environment variables
 | Variable | Purpose |
 |---|---|
-| `DASHBOARD_PASSWORD` | Dashboard owner password. If unset, a strong random password is generated once, saved to `data/dashboard-password`, and printed in the console at first start |
+| `DASHBOARD_PASSWORD` | Dashboard owner password. If unset, the built-in default `vortex5000` is used (change it on any public host) |
 | `SESSION_SECRET` | Optional session-signing secret; generated and stored locally when omitted |
 | `APPSTATE_JSON` | Optional AppState JSON array; the Dashboard is recommended |
 | `OWNER_ID` | Initial numeric Messenger Owner ID; overridden by saved Owner list when present |
@@ -54,13 +54,13 @@ Commands live in `cmds/` and export `name`, `aliases`, `description`, `execute(a
    - `OWNER_ID`: your numeric Messenger account ID (recommended).
 5. Start the server and open `http://<Wispbyte-address>:<assigned-port>/login`. Add AppState through the protected dashboard; it is saved under `data/`.
 
-**Zero-config mode.** No environment variables are required to deploy. `PORT` is picked up from `SERVER_PORT`/`PORT`, `NODE_ENV` becomes `production` automatically, the heap limit (`--max-old-space-size=384`) is part of `npm start`, the session cookie is `secure: 'auto'` (works over plain HTTP and switches to Secure under TLS), `SESSION_SECRET` is generated on first run, and `DASHBOARD_PASSWORD` is generated on first run and printed in the console as:
+**Zero-config mode.** No environment variables are required to deploy. `PORT` is picked up from `SERVER_PORT`/`PORT`, `NODE_ENV` becomes `production` automatically, the heap limit (`--max-old-space-size=384`) is part of `npm start`, the session cookie is `secure: 'auto'` (works over plain HTTP and switches to Secure under TLS), `SESSION_SECRET` is generated on first run, and the dashboard password falls back to the built-in `vortex5000` so the same credentials work after every deploy:
 
 ```
-=== VORTEX DASHBOARD PASSWORD (auto-generated once): <password> === saved in data/dashboard-password
+=== VORTEX DASHBOARD: using the built-in default password "vortex5000". Set DASHBOARD_PASSWORD to change it. ===
 ```
 
-Set `DASHBOARD_PASSWORD` (panel variable or `.env`) whenever you want to pin your own password.
+Set `DASHBOARD_PASSWORD` (panel variable or `.env`) whenever you want your own password instead of the default.
 
 **Automatic install repair.** `.wispbyte/deploy.sh` runs before Wispbyte's install step and removes a `node_modules` tree left inconsistent by an interrupted install (the panel runs `npm install` from both its deploy step and its start command, which can collide with `ENOTEMPTY: directory not empty, rename '.../@noble/curves'`). It only wipes the tree when it detects a real problem: leftover npm rename temp directories, a missing `node_modules/.package-lock.json`, or a missing `sqlite3` native binding.
 6. Back up the `data/` directory regularly. It contains the saved AppState, dashboard session secret, and settings. Never commit it or paste AppState into public logs/issues.
@@ -73,7 +73,7 @@ The Railway-specific `railway.json` and `nixpacks.toml` files are retained for e
 
 ## Railway
 1. Create a new Railway project from this repository.
-2. If `DASHBOARD_PASSWORD` is not set, a random password is generated once and printed in the console; read it from `data/dashboard-password` or set your own before exposing the dashboard publicly. `SESSION_SECRET` is generated automatically if omitted.
+2. If `DASHBOARD_PASSWORD` is not set, the dashboard uses the built-in default `vortex5000`; set your own before exposing the dashboard publicly. `SESSION_SECRET` is generated automatically if omitted.
 3. Attach a Railway Volume at `/app/data` so saved AppState, settings, and the generated session secret persist between deployments.
 4. Deploy with `npm start`. `railway.json` configures `GET /health` as healthcheck.
 5. Use Railway's HTTPS domain; `NODE_ENV=production` enables secure session cookies.

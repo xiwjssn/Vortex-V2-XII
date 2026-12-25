@@ -16,10 +16,9 @@ async function startDashboard({ config, logger, runtime }) {
   }
   validateConfig(config);
   await fs.mkdir(config.dataDir, { recursive: true, mode: 0o700 });
-  if (config.dashboardPasswordGenerated) {
-    // Deliberately outside the structured logger so the operator can read it in the host console.
-    console.log('=== VORTEX DASHBOARD PASSWORD (auto-generated once): ' + config.dashboardPassword +
-      ' === saved in data/dashboard-password - set DASHBOARD_PASSWORD to override ===');
+  if (config.usingDefaultDashboardPassword) {
+    console.log('=== VORTEX DASHBOARD: using the built-in default password "vortex5000". ' +
+      'Set DASHBOARD_PASSWORD to change it. ===');
   }
   const app = express();
   app.disable('x-powered-by');
