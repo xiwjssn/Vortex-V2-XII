@@ -13,7 +13,7 @@
     "check": "node scripts/check.js"
   },
   "dependencies": {
-    "fca-nx": "7.7.0",
+    "fca-nx": "7.8.0",
     "express": "^5.1.0",
     "express-session": "^1.18.2",
     "helmet": "^8.1.0",
