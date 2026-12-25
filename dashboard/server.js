@@ -16,11 +16,18 @@ async function startDashboard({ config, logger, runtime }) {
   }
   validateConfig(config);
   await fs.mkdir(config.dataDir, { recursive: true, mode: 0o700 });
+  if (config.dashboardPasswordGenerated) {
+    // Deliberately outside the structured logger so the operator can read it in the host console.
+    console.log('=== VORTEX DASHBOARD PASSWORD (auto-generated once): ' + config.dashboardPassword +
+      ' === saved in data/dashboard-password - set DASHBOARD_PASSWORD to override ===');
+  }
   const app = express();
   app.disable('x-powered-by');
-  const secureCookies = process.env.COOKIE_SECURE === 'true' ||
-    (process.env.COOKIE_SECURE !== 'false' && process.env.NODE_ENV === 'production');
-  app.set('trust proxy', secureCookies ? 1 : false);
+  // 'auto' keeps the dashboard reachable over plain HTTP (Wispbyte IP:port) while still
+  // marking the cookie Secure when the request truly arrives over TLS - no env var needed.
+  const cookieSetting = process.env.COOKIE_SECURE;
+  const secureCookies = cookieSetting === 'true' ? true : cookieSetting === 'false' ? false : 'auto';
+  app.set('trust proxy', 1);
   app.use(helmet({ contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"],
     styleSrc: ["'self'", 'https://fonts.googleapis.com'],
@@ -30,7 +37,7 @@ async function startDashboard({ config, logger, runtime }) {
   const dashboardSessionStore = new FileSessionStore({ directory: path.join(config.dataDir, 'dashboard-sessions'), logger });
   app.use(session({
     store: dashboardSessionStore,
-    name: 'vortex.sid', secret: config.sessionSecret, resave: false, saveUninitialized: false, proxy: secureCookies,
+    name: 'vortex.sid', secret: config.sessionSecret, resave: false, saveUninitialized: false, proxy: true,
     cookie: { httpOnly: true, sameSite: 'strict', secure: secureCookies, maxAge: 1000 * 60 * 60 * 8 }
   }));
 

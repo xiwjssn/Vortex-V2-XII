@@ -5,4 +5,7 @@
 - The repository's GitHub Actions workflow runs `npm install`, `npm test`, and `npm run check` on pushes and pull requests to `main`.
 - The updated dependency install and test suite must pass in GitHub Actions before the deployment branch is merged.
 - Mock tests do not prove that a real Messenger account can log in. Real FCA-NX login must be verified on the target host with a valid, owner-provided AppState and network access.
-- Wispbyte runtime startup and real Messenger login have not been executed from this chat; verify the Console logs and dashboard health endpoint after deployment.
+- `semver` is now an explicit dependency: without it `prebuild-install` for `sqlite3` failed with `Cannot find module 'semver'` on the Wispbyte host, fell back to `node-gyp`, and the compiler was OOM-killed (`cc: fatal error: Killed signal terminated program cc1`). With `semver` present, `prebuild-install` fetches the prebuilt `napi-v6-linux-x64` binary and no native compilation happens.
+- Zero-config deployment: `npm start` carries `--max-old-space-size=384`, session cookies use `secure: 'auto'`, and `DASHBOARD_PASSWORD` is auto-generated once (saved in `data/dashboard-password`, printed in the console) when no password is supplied.
+- Verified locally on Node 19.9.0 and Node 22.24.0: `npm install` (244 packages), `npm test` (52/52), `npm run check` (48 files), dashboard boots with `SERVER_PORT` only, `GET /health` returns 200, and `/api/login` succeeds over plain HTTP with the generated password.
+- Real Messenger login still requires an owner-provided AppState and has not been executed from this chat; verify the Console logs and dashboard health endpoint after deployment.

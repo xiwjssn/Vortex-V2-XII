@@ -21,6 +21,21 @@ function loadConfig() {
       try { fs.chmodSync(secretFile, 0o600); } catch {}
     }
   }
+  let dashboardPassword = process.env.DASHBOARD_PASSWORD ||
+    (typeof saved.dashboardPassword === 'string' ? saved.dashboardPassword : '');
+  let dashboardPasswordGenerated = false;
+  if (!dashboardPassword) {
+    // Zero-config hosts (e.g. Wispbyte): generate a strong random password once and keep it on disk.
+    const passwordFile = path.join(dataDir, 'dashboard-password');
+    try { dashboardPassword = fs.readFileSync(passwordFile, 'utf8').trim(); }
+    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    if (!dashboardPassword || dashboardPassword.length < 12) {
+      dashboardPassword = crypto.randomBytes(12).toString('base64url');
+      fs.writeFileSync(passwordFile, dashboardPassword, { mode: 0o600, flag: 'w' });
+      try { fs.chmodSync(passwordFile, 0o600); } catch {}
+      dashboardPasswordGenerated = true;
+    }
+  }
   const envAdmins = (process.env.ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
   const envOwnerIDs = (process.env.OWNER_IDS || process.env.OWNER_ID || '').split(',').map(x => x.trim()).filter(Boolean);
   const savedOwnerIDsExist = Array.isArray(saved.ownerIDs);
@@ -37,7 +52,8 @@ function loadConfig() {
     adminDashboardPassword: process.env.ADMIN_DASHBOARD_PASSWORD || '',
     dataDir,
     port: Number(process.env.SERVER_PORT || process.env.PORT) || 3000,
-    dashboardPassword: process.env.DASHBOARD_PASSWORD || 'vortex5000',
+    dashboardPassword,
+    dashboardPasswordGenerated,
     sessionSecret,
     appStateJson: process.env.APPSTATE_JSON || '',
     appStateFile: process.env.APPSTATE_FILE || ''
