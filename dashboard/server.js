@@ -18,7 +18,9 @@ async function startDashboard({ config, logger, runtime }) {
   await fs.mkdir(config.dataDir, { recursive: true, mode: 0o700 });
   const app = express();
   app.disable('x-powered-by');
-  app.set('trust proxy', process.env.NODE_ENV === 'production' ? 1 : false);
+  const secureCookies = process.env.COOKIE_SECURE === 'true' ||
+    (process.env.COOKIE_SECURE !== 'false' && process.env.NODE_ENV === 'production');
+  app.set('trust proxy', secureCookies ? 1 : false);
   app.use(helmet({ contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"],
     styleSrc: ["'self'", 'https://fonts.googleapis.com'],
@@ -28,8 +30,8 @@ async function startDashboard({ config, logger, runtime }) {
   const dashboardSessionStore = new FileSessionStore({ directory: path.join(config.dataDir, 'dashboard-sessions'), logger });
   app.use(session({
     store: dashboardSessionStore,
-    name: 'vortex.sid', secret: config.sessionSecret, resave: false, saveUninitialized: false, proxy: process.env.NODE_ENV === 'production',
-    cookie: { httpOnly: true, sameSite: 'strict', secure: process.env.NODE_ENV === 'production', maxAge: 1000 * 60 * 60 * 8 }
+    name: 'vortex.sid', secret: config.sessionSecret, resave: false, saveUninitialized: false, proxy: secureCookies,
+    cookie: { httpOnly: true, sameSite: 'strict', secure: secureCookies, maxAge: 1000 * 60 * 60 * 8 }
   }));
 
   const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 8, standardHeaders: true, legacyHeaders: false });

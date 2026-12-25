@@ -1,8 +1,8 @@
 # Build verification status
 
-- Project source and dashboard assets were created.
-- `node scripts/check.js`: passed for 21 JavaScript files.
-- `node --test`: 6 passed, 0 failed.
-- `npm install` / `npm install --package-lock-only`: could not complete in this environment because the npm registry request timed out. Consequently, `package-lock.json` is intentionally not fabricated; run `npm install` in a network-enabled environment to generate the real lockfile before deployment.
-- The Express dashboard's full runtime/integration tests were not run because dependencies could not be installed.
-- Real Messenger login was not tested; it requires valid user-provided AppState and network access. The FCA integration is based on the published 4.0.3 documentation.
+- The FCA dependency is now pinned to `fca-nx@7.7.0`; the retired `@dongdev/fca-unofficial` dependency and runtime import are removed.
+- Wispbyte deployment guidance documents the Node.js 22 runtime, Startup command, assigned port, dashboard cookie mode, and memory-conscious Node heap setting.
+- The repository's GitHub Actions workflow runs `npm install`, `npm test`, and `npm run check` on pushes and pull requests to `main`.
+- The updated dependency install and test suite must pass in GitHub Actions before the deployment branch is merged.
+- Mock tests do not prove that a real Messenger account can log in. Real FCA-NX login must be verified on the target host with a valid, owner-provided AppState and network access.
+- Wispbyte runtime startup and real Messenger login have not been executed from this chat; verify the Console logs and dashboard health endpoint after deployment.

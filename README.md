@@ -1,11 +1,11 @@
 # VORTEX BOT
 
-A Node.js Messenger bot scaffold with a protected Express dashboard, command modules, AppState validation, structured logs, and Railway deployment files. Developer branding: **Zero To**.
+A Node.js Messenger bot with a protected Express dashboard, command modules, AppState validation, structured logs, and deployment support for Railway and Wispbyte.
 
-> **Important:** Messenger automation depends on Meta/Messenger behavior and the exact installed `@dongdev/fca-unofficial` API. This project does not bypass platform restrictions. Real login has not been verified without a valid user-provided AppState and an available network connection.
+> **Important:** Messenger automation depends on Meta/Messenger behavior and the installed `fca-nx` API. This project does not bypass platform restrictions. Real login has not been verified without a valid user-provided AppState and an available network connection.
 
 ## Requirements
-- Node.js 22.x recommended (the package engine supports Node.js 20 through 24)
+- Node.js 22.x (use the Node.js 22 runtime image on Wispbyte)
 - npm 10+
 - A valid AppState supplied by the account owner
 
@@ -19,7 +19,7 @@ A Node.js Messenger bot scaffold with a protected Express dashboard, command mod
 ## Optional environment variables
 | Variable | Purpose |
 |---|---|
-| `DASHBOARD_PASSWORD` | Overrides the default Dashboard password `vortex110` |
+| `DASHBOARD_PASSWORD` | Dashboard owner password; the code fallback is `vortex5000`, but always set a strong unique value on a public host |
 | `SESSION_SECRET` | Optional session-signing secret; generated and stored locally when omitted |
 | `APPSTATE_JSON` | Optional AppState JSON array; the Dashboard is recommended |
 | `OWNER_ID` | Initial numeric Messenger Owner ID; overridden by saved Owner list when present |
@@ -28,15 +28,38 @@ A Node.js Messenger bot scaffold with a protected Express dashboard, command mod
 | `ADMIN_DASHBOARD_PASSWORD` | Optional separate password for read-only dashboard admin access; `DASHBOARD_PASSWORD` is the owner login |
 | `BOT_NAME` | Display name; defaults to VORTEX |
 | `PREFIX` | Command prefix; defaults to `*` |
-| `SERVER_PORT` | Web port; Bot-Hosting injects this automatically (falls back to `PORT`) |
-| `NODE_ENV` | Use `production` behind HTTPS |
+| `SERVER_PORT` / `PORT` | Web port; `SERVER_PORT` takes priority. On Wispbyte, set `PORT` to the port shown in Console if the panel does not provide `SERVER_PORT` |
+| `NODE_ENV` | Set to `production` on Wispbyte; secure cookies are enabled by default in production |
+| `COOKIE_SECURE` | Set `false` for Wispbyte's plain HTTP IP:port address; set `true` only when HTTPS is enabled |
+| `NODE_OPTIONS` | Recommended on Wispbyte free tier: `--max-old-space-size=384` |
 
 Runtime data is stored in the project's `data/` directory. For persistence on Railway, attach a Volume at the app's `/app/data` directory. No environment variable is needed to set file paths.
 
 ## Commands
 Commands live in `cmds/` and export `name`, `aliases`, `description`, `execute(api, event)` and optionally `adminOnly`. Prefix examples: `*ping`, `*help`, `*info`, `*uptime`, `*uid`, `*admin`, `*groups` (Arabic alias `*غروبات`), `*kick`, `*reload`. The Owner can run `*غروبات` to review group chats in message requests, Other/possibly spam, and accepted Inbox. Reply with `1`, `2`, or `3` to choose a folder, then a group number, then `1` to accept/confirm or `2` to cancel. Accepting a request moves it to Inbox and sends `𝑹𝑶𝑪𝑲𝑬𝑻 🚀` to the selected group; this command is owner-only and limits the displayed list to 30 groups from the first 100 threads returned by Messenger. The owner or a configured bot admin can also reply to a message containing an image and run `*تغييرالصورة` (aliases: `*تغييرالصوره`, `*صورةالحساب`, `*صورهالحساب`) to set the account profile picture to that image. This command uses the dashboard-configured prefix, accepts supported image types up to 8 MB, and only fetches images from Facebook image hosts. `*admin` lets bot admins view the separate Owner and regular Admin lists; Owners can add/remove regular Admin IDs. The dashboard Admins section stores up to 3 Owners and 20 regular Admins separately in persistent settings. Owners have full bot-command privileges; regular Admins have ordinary admin privileges. Dashboard login roles remain password-based. The `uptime` command (aliases: `up`, `مدة`, `مدة_التشغيل`) shows how long the current bot process has been running. Command output uses paced sending, suppresses repeated outgoing content within a short window, and uses conservative outbound limits (up to 8 sends per minute, with at least 5 seconds between sends to the same conversation). Outbound protection now opens a 30-minute circuit breaker immediately when rate-limit/restriction-like send errors are detected, stops all repeating-message tasks, and blocks outgoing sends during the pause. Two consecutive generic send failures within two minutes also open the circuit breaker. Authentication/checkpoint-like send errors pause sending until a fresh AppState is saved and stop automatic reconnect retries. The Security dashboard displays the current protection state. Duplicate delivery of the same incoming command message ID is ignored. These safeguards reduce accidental spam and runaway retries but cannot guarantee that Messenger will not restrict or block an account, and they do not bypass platform limits. The dashboard also displays live FCA/session health and shows a reauthentication warning when login/checkpoint errors are detected. In that case automatic reconnect retries pause to avoid repeatedly submitting an invalid session; save a fresh AppState from the account owner and connect again. Ordinary connection losses use delayed backoff retries. The green Facebook online indicator is controlled by Facebook and is not guaranteed by a connected bot session. 
 
-`kick` is intentionally capability-checked: it only calls `removeUserFromGroup` if the installed client exposes it. It does not pretend success if the method is absent. The exact `@dongdev/fca-unofficial` callback/client surface may vary by release; verify against the installed package before relying on real sessions.
+`kick` is intentionally capability-checked: it only calls `removeUserFromGroup` if the installed client exposes it. It does not pretend success if the method is absent. The FCA-NX client surface can vary by release; verify real account behavior with a valid AppState before relying on production sessions.
+
+## Wispbyte deployment
+
+1. Create a Wispbyte app server and select the **Node.js 22** Docker image.
+2. Deploy this repository using Wispbyte's GitHub integration, or upload the project files.
+3. In **Startup**, set the startup command to `npm start`. Install the dependencies from `package.json` before the first start if the panel has not installed them automatically.
+4. In **Startup → Server Configuration**, set:
+   - `PORT`: the exact port shown in the server's Console/Address panel, unless Wispbyte already supplies `SERVER_PORT`.
+   - `DASHBOARD_PASSWORD`: a long, unique password.
+   - `NODE_ENV`: `production`.
+   - `COOKIE_SECURE`: `false` when opening the dashboard over the plain HTTP IP:port address. Set it to `true` only when HTTPS is actually enabled.
+   - `NODE_OPTIONS`: `--max-old-space-size=384` to leave memory for native modules and the operating system on the 512 MB free tier.
+   - `OWNER_ID`: your numeric Messenger account ID (recommended).
+5. Start the server and open `http://<Wispbyte-address>:<assigned-port>/login`. Add AppState through the protected dashboard; it is saved under `data/`.
+6. Back up the `data/` directory regularly. It contains the saved AppState, dashboard session secret, and settings. Never commit it or paste AppState into public logs/issues.
+
+The app already binds its dashboard to `0.0.0.0` and reads `SERVER_PORT` first, then `PORT`. Wispbyte's free tier currently lists 512 MB RAM and 1 GB disk; monitor resource usage if FCA-NX's native dependencies push the server close to its limits. Free servers also require a client-panel login at least once every 14 days to avoid being stopped.
+
+The Railway-specific `railway.json` and `nixpacks.toml` files are retained for existing Railway deployments; Wispbyte uses its Startup settings instead.
+
+**FCA-NX licensing:** the published `fca-nx@7.7.0` package currently declares AGPL-3.0-or-later. Review its license obligations before redistributing this application or offering it as a network service.
 
 ## Railway
 1. Create a new Railway project from this repository.
