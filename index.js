@@ -1,4 +1,4 @@
-if (!process.env.NODE_ENV) process.env.NODE_ENV = process.env.SERVER_PORT ? 'production' : 'development';
+if (!process.env.NODE_ENV) process.env.NODE_ENV = (process.env.SERVER_PORT || process.env.PORT) ? 'production' : 'development';
 const path = require('node:path');
 const fs = require('node:fs/promises');
 const { startDashboard } = require('./dashboard/server');
