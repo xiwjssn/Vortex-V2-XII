@@ -31,8 +31,17 @@ async function startDashboard({ config, logger, runtime }) {
   app.use(helmet({ contentSecurityPolicy: { directives: {
     defaultSrc: ["'self'"], scriptSrc: ["'self'"],
     styleSrc: ["'self'", 'https://fonts.googleapis.com'],
-    fontSrc: ["'self'", 'https://fonts.gstatic.com'], imgSrc: ["'self'", 'data:']
-  } } }));
+    fontSrc: ["'self'", 'https://fonts.gstatic.com'], imgSrc: ["'self'", 'data:'],
+    // Plain-HTTP hosts (e.g. a Wispbyte IP:port address) have no TLS, so
+    // 'upgrade-insecure-requests' would rewrite /css and /js to https:// and
+    // the browser would block every asset - the dashboard renders unstyled.
+    upgradeInsecureRequests: null
+  } }, hsts: false }));
+  // Send HSTS only when the request actually arrived over TLS.
+  app.use((req, res, next) => {
+    if (req.secure) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
+    next();
+  });
   app.use(express.json({ limit: '8mb' }));
   const dashboardSessionStore = new FileSessionStore({ directory: path.join(config.dataDir, 'dashboard-sessions'), logger });
   app.use(session({
