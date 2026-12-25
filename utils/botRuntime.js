@@ -246,7 +246,7 @@ function createBotRuntime({ config, logger }) {
           appState = validateAppState(raw);
           appStatePresent = true;
         }
-        const mod = require('@dongdev/fca-unofficial');
+        const mod = require('fca-nx');
         const login = typeof mod === 'function' ? mod : (mod.login || mod.default?.login || mod.default);
         if (typeof login !== 'function') throw new Error('Installed FCA package does not expose a supported login() API');
         await new Promise((resolve, reject) => {
