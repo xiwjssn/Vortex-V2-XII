@@ -59,7 +59,7 @@ The app already binds its dashboard to `0.0.0.0` and reads `SERVER_PORT` first, 
 
 The Railway-specific `railway.json` and `nixpacks.toml` files are retained for existing Railway deployments; Wispbyte uses its Startup settings instead.
 
-**FCA-NX licensing:** the published `fca-nx@7.7.0` package currently declares AGPL-3.0-or-later. Review its license obligations before redistributing this application or offering it as a network service.
+**FCA-NX licensing:** the published `fca-nx@7.8.0` package currently declares AGPL-3.0-or-later. Review its license obligations before redistributing this application or offering it as a network service.
 
 ## Railway
 1. Create a new Railway project from this repository.
