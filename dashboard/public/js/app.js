@@ -93,8 +93,8 @@ function updateSessionHealth(s) {
   title.textContent = needsAttention ? 'Session needs attention' : connected ? 'Bot session connected' : s.status === 'connecting' ? 'Connection in progress' : 'Bot session disconnected';
   badge.textContent = needsAttention ? 'ACTION NEEDED' : connected ? 'CONNECTED' : String(s.sessionHealth || s.status || 'UNKNOWN').toUpperCase();
   badge.classList.toggle('owner', connected);
-  badge.style.background = needsAttention ? '#3a2027' : connected ? '#14332d' : '#292316';
-  badge.style.color = needsAttention ? '#ff9bab' : connected ? '#78efbd' : '#e6c77e';
+  badge.style.background = needsAttention ? '#3a2027' : connected ? '#2c0d14' : '#2c1218';
+  badge.style.color = needsAttention ? '#ff9bab' : connected ? '#ff8f9e' : '#ff9bab';
   message.textContent = s.sessionMessage || (connected
     ? 'The bot connection is active. Facebook controls whether the green online indicator appears.'
     : 'The bot is not currently connected. Check the connection panel and recent logs.');
